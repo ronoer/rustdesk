@@ -2,15 +2,15 @@ name: X-远程互联 Windows x64 Build
 
 on:
   workflow_dispatch:
-    inputs:
-      rendezvous_server:
-        description: "Optional built-in ID/Rendezvous server (e.g. sg-sgp06.altare.global:28690)"
-        type: string
-        default: ""
-      rs_pub_key:
-        description: "Optional built-in server public key (id_ed25519.pub)"
-        type: string
-        default: ""
+  push:
+    branches:
+      - custom-mobile
+    paths:
+      - "flutter/lib/desktop/**"
+      - "flutter/lib/common.dart"
+      - "flutter/assets/x_logo_*"
+      - "flutter/windows/**"
+      - ".github/workflows/custom-windows-build.yml"
 
 env:
   SCITER_RUST_VERSION: "1.75"
@@ -130,8 +130,8 @@ jobs:
 
       - name: Build X-远程互联 Windows Flutter binary
         env:
-          RENDEZVOUS_SERVER: ${{ inputs.rendezvous_server }}
-          RS_PUB_KEY: ${{ inputs.rs_pub_key }}
+          RENDEZVOUS_SERVER: ${{ secrets.X_RENDEZVOUS_SERVER }}
+          RS_PUB_KEY: ${{ secrets.X_RS_PUB_KEY }}
         run: |
           python3 .\build.py --portable --flutter --skip-portable-pack --hwcodec --vram
           mv ./flutter/build/windows/x64/runner/Release ./rustdesk
