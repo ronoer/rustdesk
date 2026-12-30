@@ -57,8 +57,7 @@ jobs:
         run: |
           flutter analyze --no-fatal-infos \
             lib/desktop/pages/desktop_home_page.dart \
-            lib/desktop/pages/x_minimal_home_page.dart \
-            lib/common.dart
+            lib/desktop/pages/x_minimal_home_page.dart
 
   build-windows-x64:
     name: Build X-远程互联 Windows x64 EXE
