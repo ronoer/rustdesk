@@ -8,6 +8,7 @@ import 'package:flutter_hbb/consts.dart';
 import 'package:flutter_hbb/mobile/widgets/floating_mouse.dart';
 import 'package:flutter_hbb/mobile/widgets/floating_mouse_widgets.dart';
 import 'package:flutter_hbb/mobile/widgets/gesture_help.dart';
+import 'package:flutter_hbb/mobile/widgets/pc_floating_control_bar.dart';
 import 'package:flutter_hbb/models/chat_model.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
 import 'package:flutter_svg/svg.dart';
@@ -165,6 +166,7 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
         registerSessionShortcutActions(gFFI);
         _registerMobileChatShortcut();
         registerToolbarShortcuts(context, widget.id, gFFI);
+        _applyMobileToMobileDirectTouchIfNeeded();
       }
     });
     WidgetsBinding.instance.addObserver(this);
@@ -234,6 +236,20 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
   // When switching from other app to this app, try to sync clipboard.
   void trySyncClipboard() {
     gFFI.invokeMethod("try_sync_clipboard");
+  }
+
+  /// Auto-configure 1:1 full-screen portrait direct touch when controlling
+  /// an Android peer from a mobile device.
+  void _applyMobileToMobileDirectTouchIfNeeded() {
+    if (!isMobile || !gFFI.ffiModel.isPeerAndroid) return;
+    bind.sessionSetViewStyle(
+      sessionId: sessionId,
+      value: kRemoteViewStyleAdaptive,
+    );
+    unawaited(gFFI.canvasModel.updateViewStyle());
+    if (_showBar && mounted) {
+      setState(() => _showBar = false);
+    }
   }
 
   bool _shouldGateKeyboardForWayland() {
@@ -728,7 +744,11 @@ class _RemotePageState extends State<RemotePage> with WidgetsBindingObserver {
               showGestureHelp: _showGestureHelp);
         }),
         if (showCursorPaint) CursorPaint(widget.id),
-        if (gFFI.ffiModel.touchMode)
+        if (!isWebDesktop)
+          Positioned.fill(
+            child: PcFloatingControlBar(ffi: gFFI),
+          ),
+        if (gFFI.ffiModel.touchMode && !gFFI.ffiModel.isPeerAndroid)
           FloatingMouse(
             ffi: gFFI,
           ),
