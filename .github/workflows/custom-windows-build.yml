@@ -84,8 +84,8 @@ jobs:
       - name: Install flutter (direct official archive)
         shell: powershell
         run: |
-          Invoke-WebRequest -Uri "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_${{ env.FLUTTER_VERSION }}-stable.zip" -OutFile flutter.zip
-          Expand-Archive -Path flutter.zip -DestinationPath C:\
+          curl.exe -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_${{ env.FLUTTER_VERSION }}-stable.zip" -o flutter.zip
+          7z x flutter.zip -oC:\ -y | Out-Null
           "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
           "FLUTTER_ROOT=C:\flutter" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
