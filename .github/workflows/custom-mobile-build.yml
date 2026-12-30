@@ -177,7 +177,7 @@ jobs:
     if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_ios }}
     name: Build Unsigned iOS IPA
     needs: [generate-bridge, flutter-analyze]
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     steps:
       - name: Install dependencies
         run: brew install nasm yasm
