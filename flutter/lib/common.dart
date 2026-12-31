@@ -3061,7 +3061,7 @@ int versionCmp(String v1, String v2) {
 }
 
 String getWindowName({WindowType? overrideType}) {
-  const name = 'X-远程互联';
+  const name = '远程互联';
   switch (overrideType ?? kWindowType) {
     case WindowType.Main:
       return name;

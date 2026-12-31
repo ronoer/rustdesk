@@ -14,6 +14,8 @@ import 'package:flutter_hbb/common/widgets/keyboard_shortcuts/page_body.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_keyboard_shortcuts_page.dart';
 import 'package:flutter_hbb/desktop/pages/desktop_tab_page.dart';
 import 'package:flutter_hbb/desktop/widgets/remote_toolbar.dart';
+import 'package:flutter_hbb/desktop/widgets/tabbar_widget.dart';
+import 'package:window_manager/window_manager.dart';
 import 'package:flutter_hbb/mobile/widgets/dialog.dart';
 import 'package:flutter_hbb/models/platform_model.dart';
 import 'package:flutter_hbb/models/printer_model.dart';
@@ -28,18 +30,18 @@ import 'package:url_launcher/url_launcher_string.dart';
 import '../../common/widgets/dialog.dart';
 import '../../common/widgets/login.dart';
 
-const double _kTabWidth = 200;
-const double _kTabHeight = 42;
-const double _kCardFixedWidth = 540;
-const double _kCardLeftMargin = 15;
-const double _kContentHMargin = 15;
-const double _kContentHSubMargin = _kContentHMargin + 33;
-const double _kCheckBoxLeftMargin = 10;
-const double _kRadioLeftMargin = 10;
-const double _kListViewBottomMargin = 15;
-const double _kTitleFontSize = 20;
-const double _kContentFontSize = 15;
-const Color _accentColor = MyTheme.accent;
+const double _kTabWidth = 142;
+const double _kTabHeight = 36;
+const double _kCardFixedWidth = 408;
+const double _kCardLeftMargin = 12;
+const double _kContentHMargin = 14;
+const double _kContentHSubMargin = _kContentHMargin + 26;
+const double _kCheckBoxLeftMargin = 6;
+const double _kRadioLeftMargin = 6;
+const double _kListViewBottomMargin = 14;
+const double _kTitleFontSize = 14;
+const double _kContentFontSize = 12.5;
+const Color _accentColor = Color(0xFF555CB8);
 const String _kSettingPageControllerTag = 'settingPageController';
 const String _kSettingPageTabKeyTag = 'settingPageTabKey';
 
@@ -75,12 +77,6 @@ class DesktopSettingPage extends StatefulWidget {
         bind.mainGetBuildinOption(key: kOptionHideNetworkSetting) != 'Y')
       SettingsTabKey.network,
     if (!bind.isIncomingOnly()) SettingsTabKey.display,
-    if (!bind.isDisableAccount()) SettingsTabKey.account,
-    if (isWindows &&
-        !bind.isDisableSettings() &&
-        bind.mainGetBuildinOption(key: kOptionHideRemotePrinterSetting) != 'Y')
-      SettingsTabKey.printer,
-    SettingsTabKey.about,
   ];
 
   DesktopSettingPage({Key? key, required this.initialTabkey}) : super(key: key);
@@ -276,27 +272,75 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sidebarBg =
+        isDark ? const Color(0xFF151822) : const Color(0xFFF8F9FC);
+    final contentBg =
+        isDark ? const Color(0xFF111318) : const Color(0xFFFFFFFF);
+    final dividerColor =
+        isDark ? const Color(0xFF262C3D) : const Color(0xFFE5E7EB);
+    final secondaryText =
+        isDark ? const Color(0xFF94A3B8) : const Color(0xFF64748B);
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.background,
+      backgroundColor: contentBg,
       body: _buildBlock(
         children: <Widget>[
-          SizedBox(
+          Container(
             width: _kTabWidth,
+            color: sidebarBg,
             child: Column(
               children: [
-                _header(context),
+                DragToMoveArea(child: _header(context)),
                 Flexible(child: _listView(tabs: _settingTabs())),
               ],
             ),
           ),
-          const VerticalDivider(width: 1),
+          VerticalDivider(width: 1, color: dividerColor),
           Expanded(
             child: Container(
-              color: Theme.of(context).scaffoldBackgroundColor,
-              child: PageView(
-                controller: controller,
-                physics: NeverScrollableScrollPhysics(),
-                children: _children(),
+              color: contentBg,
+              child: Column(
+                children: [
+                  DragToMoveArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 10, 10, 2),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            onTap: () => windowManager.minimize(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: Icon(Icons.remove_rounded,
+                                  size: 16, color: secondaryText),
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(8),
+                            hoverColor:
+                                const Color(0xFFEF4444).withOpacity(0.15),
+                            onTap: () => windowManager.close(),
+                            child: Padding(
+                              padding: const EdgeInsets.all(5),
+                              child: Icon(Icons.close_rounded,
+                                  size: 16, color: secondaryText),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: PageView(
+                      controller: controller,
+                      physics: const NeverScrollableScrollPhysics(),
+                      children: _children(),
+                    ),
+                  ),
+                ],
               ),
             ),
           )
@@ -306,47 +350,49 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
   }
 
   Widget _header(BuildContext context) {
-    final settingsText = Text(
-      translate('Settings'),
-      textAlign: TextAlign.left,
-      style: const TextStyle(
-        color: _accentColor,
-        fontSize: _kTitleFontSize,
-        fontWeight: FontWeight.w400,
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final textColor = isDark ? Colors.white : const Color(0xFF1E293B);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () {
+          try {
+            Get.find<DesktopTabController>().closeBy(kTabLabelSettingPage);
+          } catch (_) {}
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+          decoration: BoxDecoration(
+            color: isDark
+                ? Colors.white.withOpacity(0.06)
+                : const Color(0xFFEFF2F9),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.arrow_back_ios_new_rounded,
+                  size: 13, color: textColor),
+              const SizedBox(width: 6),
+              Text(
+                '返回主页',
+                style: TextStyle(
+                  color: textColor,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-    );
-    return Row(
-      children: [
-        if (isWeb)
-          IconButton(
-            onPressed: () {
-              if (Navigator.canPop(context)) {
-                Navigator.pop(context);
-              }
-            },
-            icon: Icon(Icons.arrow_back),
-          ).marginOnly(left: 5),
-        if (isWeb)
-          SizedBox(
-            height: 62,
-            child: Align(
-              alignment: Alignment.center,
-              child: settingsText,
-            ),
-          ).marginOnly(left: 20),
-        if (!isWeb)
-          SizedBox(
-            height: 62,
-            child: settingsText,
-          ).marginOnly(left: 20, top: 10),
-        const Spacer(),
-      ],
     );
   }
 
   Widget _listView({required List<_TabInfo> tabs}) {
     final scrollController = ScrollController();
     return ListView(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       controller: scrollController,
       children: tabs.map((tab) => _listItem(tab: tab)).toList(),
     );
@@ -354,11 +400,14 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
 
   Widget _listItem({required _TabInfo tab}) {
     return Obx(() {
-      bool selected = tab.key == selectedTab.value;
-      return SizedBox(
-        width: _kTabWidth,
-        height: _kTabHeight,
+      final isDark = Theme.of(context).brightness == Brightness.dark;
+      final bool selected = tab.key == selectedTab.value;
+      final inactiveColor =
+          isDark ? const Color(0xFFCBD5E1) : const Color(0xFF334155);
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 4),
         child: InkWell(
+          borderRadius: BorderRadius.circular(10),
           onTap: () {
             if (selectedTab.value != tab.key) {
               int index = DesktopSettingPage.tabKeys.indexOf(tab.key);
@@ -369,25 +418,30 @@ class _DesktopSettingPageState extends State<DesktopSettingPage>
             }
             selectedTab.value = tab.key;
           },
-          child: Row(children: [
-            Container(
-              width: 4,
-              height: _kTabHeight * 0.7,
-              color: selected ? _accentColor : null,
+          child: Container(
+            height: _kTabHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(
+              color: selected ? _accentColor : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
             ),
-            Icon(
-              selected ? tab.selected : tab.unselected,
-              color: selected ? _accentColor : null,
-              size: 20,
-            ).marginOnly(left: 13, right: 10),
-            Text(
-              translate(tab.label),
-              style: TextStyle(
-                  color: selected ? _accentColor : null,
-                  fontWeight: FontWeight.w400,
-                  fontSize: _kContentFontSize),
-            ),
-          ]),
+            child: Row(children: [
+              Icon(
+                selected ? tab.selected : tab.unselected,
+                color: selected ? Colors.white : inactiveColor,
+                size: 16,
+              ),
+              const SizedBox(width: 9),
+              Text(
+                translate(tab.label),
+                style: TextStyle(
+                  color: selected ? Colors.white : inactiveColor,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  fontSize: _kContentFontSize,
+                ),
+              ),
+            ]),
+          ),
         ),
       );
     });
@@ -416,8 +470,6 @@ class _GeneralState extends State<_General> {
       controller: scrollController,
       children: [
         if (!isWeb) service(),
-        theme(),
-        _Card(title: 'Language', children: [language()]),
         if (!isWeb) hwcodec(),
         if (!isWeb) audio(context),
         if (!isWeb) record(context),
@@ -2721,36 +2773,46 @@ Widget _Card(
     {required String title,
     required List<Widget> children,
     List<Widget>? title_suffix}) {
-  return Row(
-    children: [
-      Flexible(
-        child: SizedBox(
-          width: _kCardFixedWidth,
-          child: Card(
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                        child: Text(
-                      translate(title),
-                      textAlign: TextAlign.start,
-                      style: const TextStyle(
-                        fontSize: _kTitleFontSize,
-                      ),
-                    )),
-                    ...?title_suffix
-                  ],
-                ).marginOnly(left: _kContentHMargin, top: 10, bottom: 10),
-                ...children
-                    .map((e) => e.marginOnly(top: 4, right: _kContentHMargin)),
-              ],
-            ).marginOnly(bottom: 10),
-          ).marginOnly(left: _kCardLeftMargin, top: 15),
-        ),
+  return Builder(builder: (context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF1A1E29) : Colors.white;
+    final borderColor =
+        isDark ? const Color(0xFF2A3042) : const Color(0xFFE5E7EB);
+    final titleColor = isDark ? Colors.white : const Color(0xFF0F172A);
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      padding: const EdgeInsets.fromLTRB(14, 11, 14, 10),
+      decoration: BoxDecoration(
+        color: cardBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: borderColor),
       ),
-    ],
-  );
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  translate(title),
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                    fontSize: _kTitleFontSize,
+                    fontWeight: FontWeight.w600,
+                    color: titleColor,
+                  ),
+                ),
+              ),
+              ...?title_suffix,
+            ],
+          ),
+          const SizedBox(height: 6),
+          ...children.map((e) => e.marginOnly(top: 2)),
+        ],
+      ),
+    );
+  });
 }
 
 // ignore: non_constant_identifier_names

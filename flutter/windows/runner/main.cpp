@@ -93,8 +93,12 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
     }
   }
 
-  // Uri links dispatch
-  HWND hwnd = ::FindWindowW(getWindowClassName(), app_name.c_str());
+  // Uri links dispatch & strict single-instance check (match both custom title and core app_name)
+  const wchar_t* custom_app_title = L"\u8FDC\u7A0B\u4E92\u8054";
+  HWND hwnd = ::FindWindowW(getWindowClassName(), custom_app_title);
+  if (hwnd == NULL) {
+    hwnd = ::FindWindowW(getWindowClassName(), app_name.c_str());
+  }
   if (hwnd != NULL) {
     // Allow multiple flutter instances when being executed by parameters
     // contained in whitelists.
@@ -175,9 +179,9 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   if (is_cm_page) {
     window_title = app_name + L" - Connection Manager";
   } else if (is_install_page) {
-    window_title = app_name + L" - Install";
+    window_title = L"\u5B89\u88C5 \u8FDC\u7A0B\u4E92\u8054";
   } else {
-    window_title = app_name;
+    window_title = custom_app_title;
   }
   if (!window.CreateAndShow(window_title, origin, size, !is_cm_page)) {
       return EXIT_FAILURE;

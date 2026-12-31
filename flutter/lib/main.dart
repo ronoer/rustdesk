@@ -150,11 +150,18 @@ void runMainApp(bool startService) async {
   }
 
   // Set window option.
+  const kCompactMainSize = Size(560, 410);
   WindowOptions windowOptions = getHiddenTitleBarWindowOptions(
-      isMainWindow: true, alwaysOnTop: alwaysOnTop);
+      isMainWindow: true,
+      size: kCompactMainSize,
+      center: true,
+      alwaysOnTop: alwaysOnTop);
   windowManager.waitUntilReadyToShow(windowOptions, () async {
-    // Restore the location of the main window before window hide or show.
-    await restoreWindowPosition(WindowType.Main);
+    await windowManager.setSize(kCompactMainSize);
+    await windowManager.center();
+    await windowManager.setHasShadow(false);
+    await windowManager.setAsFrameless();
+    await windowManager.setMaximizable(false);
     // Check the startup argument, if we successfully handle the argument, we keep the main window hidden.
     final handledByUniLinks = await initUniLinks();
     debugPrint("handled by uni links: $handledByUniLinks");
@@ -168,8 +175,8 @@ void runMainApp(bool startService) async {
     }
     windowManager.setOpacity(1);
     windowManager.setTitle(getWindowName());
-    // Do not use `windowManager.setResizable()` here.
-    setResizable(!bind.isIncomingOnly());
+    // Fixed window size (non-resizable).
+    setResizable(false);
   });
 }
 
@@ -387,14 +394,21 @@ void _runApp(
 void runInstallPage() async {
   await windowManager.ensureInitialized();
   await initEnv(kAppTypeMain);
-  _runApp('', const InstallPage(), MyTheme.currentThemeMode());
+  _runApp('安装 远程互联', const InstallPage(), MyTheme.currentThemeMode());
+  const kCompactInstallSize = Size(460, 380);
   WindowOptions windowOptions =
-      getHiddenTitleBarWindowOptions(size: Size(800, 600), center: true);
+      getHiddenTitleBarWindowOptions(size: kCompactInstallSize, center: true);
   windowManager.waitUntilReadyToShow(windowOptions, () async {
-    windowManager.show();
-    windowManager.focus();
-    windowManager.setOpacity(1);
-    windowManager.setAlignment(Alignment.center); // ensure
+    await windowManager.setSize(kCompactInstallSize);
+    await windowManager.center();
+    await windowManager.setHasShadow(false);
+    await windowManager.setAsFrameless();
+    await windowManager.setMaximizable(false);
+    await windowManager.show();
+    await windowManager.focus();
+    await windowManager.setOpacity(1);
+    await windowManager.setTitle('安装 远程互联');
+    setResizable(false);
   });
 }
 
